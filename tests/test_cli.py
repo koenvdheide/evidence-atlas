@@ -17,7 +17,7 @@ from atlas.constants import SourceDb
 from atlas.ingest.base import ingest_fixtures
 from atlas.models import EvidenceItem, SnapshotRun
 from atlas.snapshots import write_manifest
-from _cli_output import assert_in_output, assert_not_in_output
+from _cli_output import assert_in_output, assert_not_in_output, in_output
 
 
 runner = CliRunner()
@@ -579,7 +579,7 @@ def test_adverse_effects_qa_report_missing_run_reports_candidate_run_error(
 
     assert result.exit_code != 0
     assert_in_output("--candidate-run", result.output)
-    assert missing_run_id in result.output
+    assert_in_output(missing_run_id, result.output)
 
 
 def test_adverse_effects_qa_report_invalid_run_id_reports_candidate_run_error(
@@ -603,7 +603,7 @@ def test_adverse_effects_qa_report_invalid_run_id_reports_candidate_run_error(
 
     assert result.exit_code != 0
     assert_in_output("--candidate-run", result.output)
-    assert "foo:bar" in result.output or "unsafe" in result.output
+    assert in_output("foo:bar", result.output) or in_output("unsafe", result.output)
     assert "Traceback" not in result.output
 
 
@@ -637,7 +637,7 @@ def test_adverse_effects_qa_report_missing_curation_file_reports_curation_dir(
     assert result.exit_code != 0
     assert_in_output("--curation-dir", result.output)
     assert_not_in_output("--candidate-run", result.output)
-    assert "safety_flags.yaml" in result.output
+    assert_in_output("safety_flags.yaml", result.output)
 
 
 def test_adverse_effects_qa_report_pending_only_missing_curation_file_reports_curation_dir(
@@ -664,7 +664,7 @@ def test_adverse_effects_qa_report_pending_only_missing_curation_file_reports_cu
     assert result.exit_code != 0
     assert_in_output("--curation-dir", result.output)
     assert_not_in_output("--candidate-run", result.output)
-    assert "safety_flags.yaml" in result.output
+    assert_in_output("safety_flags.yaml", result.output)
 
 
 def test_adverse_effects_qa_report_malformed_curation_file_reports_curation_dir(
@@ -689,7 +689,7 @@ def test_adverse_effects_qa_report_malformed_curation_file_reports_curation_dir(
 
     assert result.exit_code != 0
     assert_in_output("--curation-dir", result.output)
-    assert "safety_flags.yaml" in result.output or "expected" in result.output
+    assert in_output("safety_flags.yaml", result.output) or in_output("expected", result.output)
     assert "Traceback" not in result.output
     assert_not_in_output("--candidate-run", result.output)
 
@@ -709,7 +709,7 @@ def test_adverse_effects_qa_report_default_candidate_root_missing_run_error() ->
 
     assert result.exit_code != 0
     assert_in_output("--candidate-run", result.output)
-    assert missing_run_id in result.output
+    assert_in_output(missing_run_id, result.output)
 
 
 def test_utc_timestamp_uses_second_precision_z_suffix() -> None:
@@ -772,7 +772,7 @@ def test_adverse_effects_promote_requires_identity(
     )
 
     assert result.exit_code != 0
-    assert "promoter identity" in result.output
+    assert_in_output("promoter identity", result.output)
 
 
 def test_adverse_effects_promote_preserves_candidate_reviewer_without_cli_override(
@@ -818,3 +818,16 @@ def test_adverse_effects_promote_preserves_candidate_reviewer_without_cli_overri
     assert result.exit_code == 0
     assert report_data["promoter"] == "Git User <git@example.org>"
     assert report_data["reviewer"] == "Recorded Reviewer <reviewer@example.org>"
+
+
+def test_in_output_reconstitutes_panel_wrapped_text() -> None:
+    # Simulate a Rich error panel that wrapped a long path across bordered lines:
+    # the filename "safety_flags.yaml" is split by a border char + newline + padding.
+    wrapped = (
+        "\x1b[31m╭─ Error ─────────────────────╮\x1b[0m\n"
+        "\x1b[31m│\x1b[0m Missing curation file /tmp/x/curation/safety_flags.ya \x1b[31m│\x1b[0m\n"
+        "\x1b[31m│\x1b[0m ml                                                    \x1b[31m│\x1b[0m\n"
+        "\x1b[31m╰──────────────────────╯\x1b[0m\n"
+    )
+    assert in_output("safety_flags.yaml", wrapped)
+    assert not in_output("nonexistent.yaml", wrapped)
