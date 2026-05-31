@@ -1,5 +1,9 @@
 # Evidence Atlas
 
+[![CI](https://github.com/koenvdheide/evidence-atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/koenvdheide/evidence-atlas/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![Python](https://img.shields.io/badge/python-3.14%2B-blue.svg)
+
 The Evidence Atlas is an MVP for loading a small, fixture-backed biomedical evidence dataset into a FastAPI backend and browsing it in a Vite React frontend.
 
 ## Safety Boundary
@@ -7,6 +11,23 @@ The Evidence Atlas is an MVP for loading a small, fixture-backed biomedical evid
 This repository does not provide medical advice, dosing guidance, synthesis instructions, procurement advice, compound optimization guidance, self-experimentation guidance, or therapeutic recommendations.
 
 Evidence labels are triage aids for source review, not efficacy or safety predictions. They describe how a source record or curated claim is categorized in this project.
+
+## Architecture
+
+Data flows in one direction: from external sources to a versioned snapshot, into a validated database, then out through the API to the user interface.
+
+```text
+Sources (ChEMBL, ClinicalTrials.gov, PubMed, Open Targets)
+  -> ingest
+  -> versioned snapshot + manifest (pinned run ID)
+  -> validated load into SQLite
+  -> FastAPI backend
+  -> React (Vite) frontend
+```
+
+Ingestion is fixture-backed in this MVP, so the snapshot is reproducible from the bundled data. DailyMed is not snapshot-ingested; it appears only as curated adverse-effect source metadata. The curation roster covers compounds, targets, plasticity claims, adverse effects, and safety flags; the `clinical_programs` roster is intentionally left empty at this stage.
+
+The code is released under the MIT License. The bundled fixtures and ingested source data keep their own upstream licenses and terms; see `docs/data-sources.md`.
 
 ## Local Setup
 
@@ -94,7 +115,3 @@ npm ci --no-audit
 npm test
 npm run build
 ```
-
-## Screenshots
-
-Screenshots for releases or review notes belong in `docs/screenshots/`. The directory is tracked with `.gitkeep` so it exists before the first screenshot is added.
