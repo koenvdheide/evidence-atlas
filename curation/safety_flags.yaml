@@ -1,0 +1,23 @@
+definitions:
+  - id: 5HT2B_cardiac_liability
+    label: 5-HT2B cardiac liability
+    description: Evidence or concern that a compound may activate 5-HT2B-linked cardiac-valvulopathy pathways.
+  - id: hERG_QT_or_cardiovascular
+    label: hERG, QT, or cardiovascular concern
+    description: Evidence or concern related to hERG, QT prolongation, or other cardiovascular risk.
+  - id: mania_psychosis_vulnerability
+    label: Mania or psychosis vulnerability
+    description: Evidence or concern for use in populations vulnerable to mania, psychosis, or related destabilization.
+  - id: dissociative_or_sedative_effects
+    label: Dissociative or sedative effects
+    description: Evidence or concern for dissociation, sedation, or impaired alertness.
+  - id: abuse_liability_or_dependence_unclear
+    label: Abuse liability or dependence unclear
+    description: Evidence is insufficient or concerning for abuse liability, reinforcement, or dependence.
+  - id: human_evidence_absent
+    label: Human evidence absent
+    description: Public human evidence is absent from ingested or curated MVP sources.
+  - id: chronic_or_repeat_dose_uncertainty
+    label: Chronic or repeat-dose uncertainty
+    description: Public evidence is limited for chronic exposure, repeat dosing, or long-term follow-up.
+checks: []

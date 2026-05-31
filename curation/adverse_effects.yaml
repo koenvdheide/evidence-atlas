@@ -1,0 +1,12 @@
+- id: trazodone-blood-pressure-label
+  compound_id: trazodone
+  effect_term: labile blood pressure
+  body_system: cardiovascular
+  timeframe: unknown
+  evidence_tier: label_human
+  causality_language: warned
+  source_db: dailymed
+  cardiovascular_category: blood_pressure_heart_rate
+  source_record_id: ed3039d8-3d27-4b71-a4b0-812943c9457f
+  source_url: https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ed3039d8-3d27-4b71-a4b0-812943c9457f
+  license_or_terms: dailymed_nlm_terms

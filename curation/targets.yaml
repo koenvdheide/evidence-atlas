@@ -1,0 +1,8 @@
+- id: htr2a
+  name: 5-hydroxytryptamine receptor 2A
+  aliases: [5-HT2A, HTR2A]
+  organism: human
+  target_class: GPCR
+  notes: Serotonin 2A receptor; mechanism join target for the curated roster.
+  source_urls:
+    - https://www.ebi.ac.uk/chembl/target_report_card/CHEMBL224/

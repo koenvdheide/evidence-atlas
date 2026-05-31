@@ -1,0 +1,85 @@
+- id: fluoxetine-cortical-plasticity
+  claim_type: plasticity
+  evidence_source: peer_reviewed_primary
+  study_type: animal
+  support_direction: supports
+  claim_text: A peer-reviewed study reported fluoxetine-associated reactivation of cortical plasticity in a rodent visual-cortex model.
+  source_db: pubmed
+  license_or_terms: pubmed_nlm_terms
+  subject_id: fluoxetine
+  subject_types: [compound]
+  compound_id: fluoxetine
+  pmid: "18420937"
+  doi: 10.1126/science.1150516
+  claim_qualifiers_json:
+    species: rat
+    assay_context: visual cortex plasticity
+    effect_direction: increased_plasticity
+- id: mirtazapine-neurotrophin-plasticity
+  claim_type: plasticity
+  evidence_source: peer_reviewed_primary
+  study_type: animal
+  support_direction: supports
+  claim_text: A peer-reviewed study reported that chronic mirtazapine administration modulated neurotrophin gene expression in hippocampus and cerebral cortex of mice.
+  source_db: pubmed
+  license_or_terms: pubmed_nlm_terms
+  subject_id: mirtazapine
+  subject_types: [compound]
+  compound_id: mirtazapine
+  pmid: "23522402"
+  doi: 10.1016/j.jpsychires.2013.02.013
+  claim_qualifiers_json:
+    species: mouse
+    assay_context: hippocampal and cortical neurotrophin expression
+    effect_direction: increased_neurotrophin_expression
+- id: vortioxetine-synaptic-plasticity
+  claim_type: plasticity
+  evidence_source: peer_reviewed_primary
+  study_type: animal
+  support_direction: supports
+  claim_text: A peer-reviewed study reported vortioxetine-associated increases in synapse and mitochondria number in hippocampal CA1 alongside elevated BDNF levels.
+  source_db: pubmed
+  license_or_terms: pubmed_nlm_terms
+  subject_id: vortioxetine
+  subject_types: [compound]
+  compound_id: vortioxetine
+  pmid: "29514282"
+  doi: 10.1093/ijnp/pyy022
+  claim_qualifiers_json:
+    species: rat
+    assay_context: hippocampal CA1 synapse and mitochondria counting
+    effect_direction: increased_synapse_number
+- id: trazodone-ampar-plasticity
+  claim_type: plasticity
+  evidence_source: peer_reviewed_primary
+  study_type: animal
+  support_direction: supports
+  claim_text: A peer-reviewed study reported that chronic trazodone administration increased GluA2 AMPA receptor subunit expression in hippocampus of rats.
+  source_db: pubmed
+  license_or_terms: pubmed_nlm_terms
+  subject_id: trazodone
+  subject_types: [compound]
+  compound_id: trazodone
+  pmid: "36334766"
+  doi: 10.1016/j.neuropharm.2022.109307
+  claim_qualifiers_json:
+    species: rat
+    assay_context: hippocampal AMPAR subunit expression
+    effect_direction: increased_GluA2_expression
+- id: pimavanserin-bdnf-plasticity
+  claim_type: plasticity
+  evidence_source: peer_reviewed_primary
+  study_type: animal
+  support_direction: supports
+  claim_text: A peer-reviewed study reported that chronic pimavanserin treatment increased plasma mature BDNF levels in rats.
+  source_db: pubmed
+  license_or_terms: pubmed_nlm_terms
+  subject_id: pimavanserin
+  subject_types: [compound]
+  compound_id: pimavanserin
+  pmid: "37712092"
+  doi: 10.3389/fnins.2023.1237726
+  claim_qualifiers_json:
+    species: rat
+    assay_context: plasma BDNF measurement
+    effect_direction: increased_plasma_BDNF

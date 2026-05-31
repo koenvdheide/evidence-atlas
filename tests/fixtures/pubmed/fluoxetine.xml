@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PubmedArticleSet>
+  <PubmedArticle>
+    <MedlineCitation>
+      <PMID>18420937</PMID>
+      <Article>
+        <ArticleTitle>The antidepressant fluoxetine restores plasticity in the adult visual cortex.</ArticleTitle>
+        <Journal>
+          <Title>Science (New York, N.Y.)</Title>
+          <JournalIssue>
+            <PubDate>
+              <Year>2008</Year>
+            </PubDate>
+          </JournalIssue>
+        </Journal>
+        <PublicationTypeList>
+          <PublicationType>Journal Article</PublicationType>
+          <PublicationType>Research Support, Non-U.S. Gov't</PublicationType>
+        </PublicationTypeList>
+      </Article>
+    </MedlineCitation>
+    <PubmedData>
+      <ArticleIdList>
+        <ArticleId IdType="doi">10.1126/science.1150516</ArticleId>
+      </ArticleIdList>
+    </PubmedData>
+  </PubmedArticle>
+</PubmedArticleSet>

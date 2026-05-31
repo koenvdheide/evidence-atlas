@@ -1,0 +1,55 @@
+- id: fluoxetine
+  name: Fluoxetine
+  aliases: [Prozac]
+  compound_class: selective serotonin reuptake inhibitor
+  public_status: approved antidepressant
+  plasticity_relevance: Public peer-reviewed literature links fluoxetine to cortical and hippocampal plasticity endpoints.
+  known_liability_tags: []
+  profile_depth: core
+  identifier_unavailable_reason: null
+  source_urls:
+    - https://pubchem.ncbi.nlm.nih.gov/compound/Fluoxetine
+- id: vortioxetine
+  name: Vortioxetine
+  aliases: [Trintellix]
+  compound_class: serotonin modulator and stimulator
+  public_status: approved multimodal antidepressant
+  plasticity_relevance: Public peer-reviewed literature reports vortioxetine-associated synaptic plasticity changes in hippocampal models.
+  known_liability_tags: []
+  profile_depth: core
+  identifier_unavailable_reason: null
+  source_urls:
+    - https://pubchem.ncbi.nlm.nih.gov/compound/Vortioxetine
+- id: mirtazapine
+  name: Mirtazapine
+  aliases: [Remeron]
+  compound_class: noradrenergic and specific serotonergic antidepressant
+  public_status: approved antidepressant
+  plasticity_relevance: Peer-reviewed studies report mirtazapine-linked modulation of neurotrophic factors in hippocampus and cortex.
+  known_liability_tags: []
+  profile_depth: core
+  identifier_unavailable_reason: null
+  source_urls:
+    - https://pubchem.ncbi.nlm.nih.gov/compound/Mirtazapine
+- id: trazodone
+  name: Trazodone
+  aliases: [Desyrel]
+  compound_class: serotonin antagonist and reuptake inhibitor
+  public_status: approved antidepressant
+  plasticity_relevance: Public literature reports trazodone-associated changes in synaptic receptor expression in preclinical models.
+  known_liability_tags: [hERG_QT_or_cardiovascular]
+  profile_depth: core
+  identifier_unavailable_reason: null
+  source_urls:
+    - https://pubchem.ncbi.nlm.nih.gov/compound/Trazodone
+- id: pimavanserin
+  name: Pimavanserin
+  aliases: [NUPLAZID]
+  compound_class: selective 5-HT2A inverse agonist
+  public_status: approved for Parkinson's disease psychosis
+  plasticity_relevance: Peer-reviewed studies report pimavanserin-linked changes in neurotrophic markers in preclinical models.
+  known_liability_tags: []
+  profile_depth: core
+  identifier_unavailable_reason: null
+  source_urls:
+    - https://pubchem.ncbi.nlm.nih.gov/compound/Pimavanserin

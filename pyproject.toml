@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evidence-atlas"
+version = "0.1.0"
+description = "Fixture-backed biomedical evidence atlas for browsing neuroplasticity and receptor pharmacology research, with a FastAPI backend and a React frontend."
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+  "fastapi>=0.136.1",
+  "uvicorn[standard]>=0.47.0",
+  "sqlalchemy>=2.0.49",
+  "pydantic>=2.13.4",
+  "typer>=0.25.1",
+  "pyyaml>=6.0.3",
+  "httpx>=0.28.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=9.0.3",
+  "ruff>=0.15.14",
+  "mypy>=2.1.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools.packages.find]
+include = ["atlas*"]
+exclude = ["frontend*", "tests*"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.mypy]
+python_version = "3.14"
+strict = true

@@ -1,0 +1,24 @@
+- id: fluoxetine-search
+  compound_id: fluoxetine
+  terms: [fluoxetine, Prozac, fluoxetine plasticity]
+  pmids: ["18420937"]
+- id: vortioxetine-search
+  compound_id: vortioxetine
+  terms: [vortioxetine, Trintellix, vortioxetine plasticity]
+  pmids: ["29514282"]
+- id: mirtazapine-search
+  compound_id: mirtazapine
+  terms: [mirtazapine, Remeron, mirtazapine neurotrophin]
+  pmids: ["23522402"]
+- id: trazodone-search
+  compound_id: trazodone
+  terms: [trazodone, Desyrel, trazodone plasticity]
+  pmids: ["36334766"]
+- id: pimavanserin-search
+  compound_id: pimavanserin
+  terms: [pimavanserin, NUPLAZID, pimavanserin BDNF]
+  pmids: ["37712092"]
+- id: htr2a-search
+  target_id: htr2a
+  terms: [HTR2A, 5-HT2A]
+  pmids: []

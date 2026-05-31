@@ -1,0 +1,34 @@
+{
+  "molecule": {
+    "molecule_chembl_id": "CHEMBL654",
+    "pref_name": "MIRTAZAPINE"
+  },
+  "activities": [
+    {
+      "activity_id": "1518466",
+      "molecule_chembl_id": "CHEMBL654",
+      "target_chembl_id": "CHEMBL224",
+      "target_name": "5-hydroxytryptamine receptor 2A",
+      "standard_type": "Ki",
+      "standard_value": "69.0",
+      "standard_units": "nM",
+      "assay_type": "B",
+      "organism": "Homo sapiens",
+      "confidence_score": 9,
+      "document_chembl_id": "CHEMBL1142715"
+    },
+    {
+      "activity_id": "19101891",
+      "molecule_chembl_id": "CHEMBL654",
+      "target_chembl_id": "CHEMBL224",
+      "target_name": "5-hydroxytryptamine receptor 2A",
+      "standard_type": "Ki",
+      "standard_value": "8.2",
+      "standard_units": "nM",
+      "assay_type": "B",
+      "organism": "Homo sapiens",
+      "confidence_score": 9,
+      "document_chembl_id": "CHEMBL4364344"
+    }
+  ]
+}

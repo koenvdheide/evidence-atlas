@@ -1,0 +1,23 @@
+{
+  "nct_id": "NCT00775203",
+  "source_url": "https://clinicaltrials.gov/study/NCT00775203",
+  "compound_name": "Trazodone",
+  "adverse_events": [
+    {
+      "term": "Nausea",
+      "organ_system": "Gastrointestinal disorders",
+      "arm_group": "Trazodone Contramid OAD",
+      "affected_count": 42,
+      "at_risk_count": 202,
+      "results_module_path": "resultsSection.adverseEventsModule.otherEvents[4]"
+    },
+    {
+      "term": "Dizziness",
+      "organ_system": "Nervous system disorders",
+      "arm_group": "Trazodone Contramid OAD",
+      "affected_count": 50,
+      "at_risk_count": 202,
+      "results_module_path": "resultsSection.adverseEventsModule.otherEvents[7]"
+    }
+  ]
+}

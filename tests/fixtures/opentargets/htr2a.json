@@ -1,0 +1,11 @@
+{
+  "associations": [
+    {
+      "target_id": "ENSG00000102468",
+      "disease_id": "MONDO_0002009",
+      "disease_name": "major depressive disorder",
+      "score": 0.7034,
+      "source_url": "https://platform.opentargets.org/target/ENSG00000102468"
+    }
+  ]
+}

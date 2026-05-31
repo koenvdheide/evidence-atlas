@@ -1,0 +1,14 @@
+{
+  "studies": [
+    {
+      "nct_id": "NCT02709655",
+      "url": "https://clinicaltrials.gov/study/NCT02709655",
+      "conditions": ["Depressive Disorder, Major"],
+      "interventions": ["Vortioxetine 10 mg/day", "Vortioxetine 20 mg/day", "Fluoxetine 20mg/day", "Placebo"],
+      "phase": "Phase 3",
+      "sponsor": "H. Lundbeck A/S",
+      "status": "Completed",
+      "last_update": "2022-09-22"
+    }
+  ]
+}
