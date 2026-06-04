@@ -15,7 +15,7 @@ from atlas.api import app, get_repository
 from atlas.constants import SourceDb
 from atlas.ingest.base import ingest_fixtures
 from atlas.load import load_snapshot
-from atlas.models import Base, EvidenceSubject
+from atlas.models import Base, CompoundTargetLink, EvidenceSubject
 from atlas.repository import AtlasRepository
 from atlas.snapshots import write_manifest
 
@@ -278,6 +278,53 @@ def _add_duplicate_source_files(snapshot_root: Path, run_id: str) -> None:
     )
 
 
+def test_openapi_declares_compound_response_models(seeded_client: TestClient) -> None:
+    schema = seeded_client.get("/openapi.json").json()
+
+    compounds_schema = schema["paths"]["/compounds"]["get"]["responses"]["200"][
+        "content"
+    ]["application/json"]["schema"]
+    compound_schema = schema["paths"]["/compounds/{compound_id}"]["get"]["responses"][
+        "200"
+    ]["content"]["application/json"]["schema"]
+
+    assert compounds_schema["items"]["$ref"].endswith("/CompoundSummaryResponse")
+    assert compound_schema["$ref"].endswith("/CompoundDetailResponse")
+
+
+def test_response_model_rejects_extra_repository_fields() -> None:
+    class ExtraFieldRepository:
+        def list_compounds(self) -> list[dict[str, object]]:
+            return [
+                {
+                    "id": "extra-field-compound",
+                    "name": "Extra Field Compound",
+                    "aliases": [],
+                    "compound_class": "test",
+                    "public_status": "test",
+                    "plasticity_relevance": "test",
+                    "known_liability_tags": [],
+                    "primary_targets": [],
+                    "target_labels": [],
+                    "clinical_programs": [],
+                    "clinical_status_badges": [],
+                    "safety_summary": "unknown_or_not_ingested",
+                    "snapshot_timestamp": None,
+                    "latest_snapshot_timestamp": None,
+                    "unexpected": "repository drift",
+                }
+            ]
+
+    app.dependency_overrides[get_repository] = ExtraFieldRepository
+    try:
+        client = TestClient(app, raise_server_exceptions=False)
+        response = client.get("/compounds")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 500
+
+
 def test_compounds_returns_alphabetical_rows_without_scores(seeded_client: TestClient) -> None:
     response = seeded_client.get("/compounds")
 
@@ -296,6 +343,7 @@ def test_compounds_returns_alphabetical_rows_without_scores(seeded_client: TestC
     assert all(expected_fields <= set(row) for row in rows)
     summaries = {row["id"]: row for row in rows}
     assert summaries["trazodone"]["safety_summary"] == "triggered"
+    assert summaries["trazodone"]["known_liability_tags"] == ["hERG_QT_or_cardiovascular"]
     assert summaries["fluoxetine"]["safety_summary"] == "unknown_or_not_ingested"
 
 
@@ -326,6 +374,12 @@ def test_compound_card_returns_loaded_chembl_and_provenance_data(
     assert card["aliases"] == ["Remeron"]
     assert card["clinical_programs"] == []
     assert card["assay_activities"][0]["source_record_id"] == "1518466"
+    assert card["assay_activities"][0]["source_db"] == "chembl"
+    assert card["assay_activities"][0]["snapshot_run_id"] == "2026-05-22T153000Z"
+    assert card["assay_activities"][0]["license_or_terms"] == "chembl_cc_by_sa_3"
+    assert card["assay_activities"][0]["source_url"] == (
+        "https://www.ebi.ac.uk/chembl/api/data/activity/1518466"
+    )
     assert card["assay_activities"][0]["compound_name"] == "MIRTAZAPINE"
     assert card["assay_activities"][0]["confidence_score"] == 9
     chembl_evidence = next(item for item in card["evidence_items"] if item["id"] == "chembl:1518466")
@@ -339,6 +393,8 @@ def test_compound_card_returns_loaded_chembl_and_provenance_data(
 def test_compound_cards_return_derived_safety_states(seeded_client: TestClient) -> None:
     trazodone = seeded_client.get("/compounds/trazodone").json()
     fluoxetine = seeded_client.get("/compounds/fluoxetine").json()
+
+    assert trazodone["known_liability_tags"] == ["hERG_QT_or_cardiovascular"]
 
     trazodone_states = {
         state["flag_id"]: state for state in trazodone["safety_states"]
@@ -455,6 +511,11 @@ def test_vortioxetine_card_includes_clinicaltrials_trial_data(
     card = response.json()
     assert card["trials"] == [
         {
+            "source_db": "clinicaltrials",
+            "source_record_id": "NCT02709655",
+            "source_url": "https://clinicaltrials.gov/study/NCT02709655",
+            "snapshot_run_id": "2026-05-22T153000Z",
+            "license_or_terms": "clinicaltrials_public_domain",
             "nct_id": "NCT02709655",
             "compound_id": "vortioxetine",
             "phase": "Phase 3",
@@ -463,9 +524,6 @@ def test_vortioxetine_card_includes_clinicaltrials_trial_data(
             "interventions": ["Vortioxetine 10 mg/day", "Vortioxetine 20 mg/day", "Fluoxetine 20mg/day", "Placebo"],
             "overall_status": "Completed",
             "last_update_date": "2022-09-22",
-            "source_url": "https://clinicaltrials.gov/study/NCT02709655",
-            "source_record_id": "NCT02709655",
-            "snapshot_run_id": "2026-05-22T153000Z",
         }
     ]
 
@@ -479,6 +537,11 @@ def test_fluoxetine_card_includes_pubmed_publication_data(
     card = response.json()
     assert card["publications"] == [
         {
+            "source_db": "pubmed",
+            "source_record_id": "18420937",
+            "source_url": "https://pubmed.ncbi.nlm.nih.gov/18420937/",
+            "snapshot_run_id": "2026-05-22T153000Z",
+            "license_or_terms": "pubmed_nlm_terms",
             "pmid": "18420937",
             "compound_id": "fluoxetine",
             "title": "The antidepressant fluoxetine restores plasticity in the adult visual cortex.",
@@ -487,9 +550,6 @@ def test_fluoxetine_card_includes_pubmed_publication_data(
             "publication_year": 2008,
             "publication_types": ["Journal Article", "Research Support, Non-U.S. Gov't"],
             "doi": "10.1126/science.1150516",
-            "source_url": "https://pubmed.ncbi.nlm.nih.gov/18420937/",
-            "source_record_id": "18420937",
-            "snapshot_run_id": "2026-05-22T153000Z",
         }
     ]
 
@@ -505,6 +565,7 @@ def test_htr2a_linked_compound_card_includes_opentargets_association_data(
     assert {target["id"] for target in card["target_links"]} == {"htr2a"}
     assert card["disease_associations"] == [
         {
+            "source_db": "opentargets",
             "target_id": "ENSG00000102468",
             "atlas_target_id": "htr2a",
             "disease_id": "MONDO_0002009",
@@ -513,8 +574,38 @@ def test_htr2a_linked_compound_card_includes_opentargets_association_data(
             "source_url": "https://platform.opentargets.org/target/ENSG00000102468",
             "source_record_id": "ENSG00000102468:MONDO_0002009",
             "snapshot_run_id": "2026-05-22T153000Z",
+            "license_or_terms": "opentargets_cc0",
         }
     ]
+
+
+def test_target_links_use_compound_target_link_table(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_id = "2026-05-22T153000Z"
+    monkeypatch.setattr(config, "SNAPSHOT_DIR", tmp_path / "snapshots")
+    ingest_fixtures(source="all", snapshot_run_id=run_id)
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    load_snapshot(engine, Path("curation"), tmp_path / "snapshots", run_id)
+    with Session(engine) as session:
+        session.merge(
+            CompoundTargetLink(
+                compound_id="fluoxetine",
+                target_id="htr2a",
+                source="review-fixture",
+                snapshot_run_id=None,
+            )
+        )
+        session.commit()
+
+    card = AtlasRepository(engine).get_compound_card("fluoxetine")
+
+    assert card is not None
+    assert {target["id"] for target in card["target_links"]} >= {"htr2a"}
+    evidence_ids = {item["id"] for item in card["evidence_items"]}
+    assert "opentargets:ENSG00000102468:MONDO_0002009" in evidence_ids
+    assert "chembl:1518466" not in evidence_ids
 
 
 def test_duplicate_source_records_surface_on_each_linked_compound_card(

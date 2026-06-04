@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
 import { fetchCompound, fetchCompounds } from "./api";
+import type { CompoundDetail, CompoundSummary } from "./types";
 
 vi.mock("./api", () => ({
   fetchCompound: vi.fn(),
@@ -16,11 +17,15 @@ vi.mock("./markdown", () => ({
   sourcesMd: "# Mock Data Sources\n\nChEMBL source text."
 }));
 
-const compoundRows = [
+const compoundRows: CompoundSummary[] = [
   {
     id: "mirtazapine",
     name: "Mirtazapine",
     aliases: ["Remeron"],
+    compound_class: "noradrenergic and specific serotonergic antidepressant",
+    public_status: "approved drug",
+    plasticity_relevance: "Enhances neurotrophin signaling linked to synaptic plasticity.",
+    known_liability_tags: [],
     primary_targets: ["5-hydroxytryptamine receptor 2A"],
     clinical_programs: ["Generic mirtazapine"],
     clinical_status_badges: ["approved_use"],
@@ -29,14 +34,15 @@ const compoundRows = [
   }
 ];
 
-const mirtazapineDetail = {
+const mirtazapineDetail: CompoundDetail = {
   id: "mirtazapine",
   name: "Mirtazapine",
   aliases: ["Remeron"],
   compound_class: "noradrenergic and specific serotonergic antidepressant",
   public_status: "approved drug",
   plasticity_relevance: "Enhances neurotrophin signaling linked to synaptic plasticity.",
-  target_links: [{ target_id: "htr2a", target_name: "5-hydroxytryptamine receptor 2A" }],
+  known_liability_tags: [],
+  target_links: [{ id: "htr2a", name: "5-hydroxytryptamine receptor 2A", aliases: [] }],
   clinical_programs: [
     {
       id: "generic-mirtazapine",
@@ -68,6 +74,12 @@ const mirtazapineDetail = {
   publications: [],
   disease_associations: [],
   safety_states: [],
+  adverse_effects: [],
+  cardiovascular_summary: {
+    categories: [],
+    caveats_by_category: {},
+    general_caveat: "No cardiovascular rows in this fixture."
+  },
   evidence_items: [],
   snapshot_timestamp: "2026-05-22T15:30:00Z"
 };

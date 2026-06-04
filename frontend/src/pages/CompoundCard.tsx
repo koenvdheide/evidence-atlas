@@ -20,6 +20,7 @@ import {
 } from "../labels";
 import type {
   AdverseEffectRecord,
+  AdverseEffectBodySystem,
   AssayActivity,
   CardiovascularSummary,
   CompoundDetail,
@@ -43,11 +44,11 @@ function joinList(values: string[] | undefined, emptyLabel = "Not present in bun
 }
 
 function targetName(target: TargetLink) {
-  return target.name ?? target.target_name ?? target.id ?? target.target_id ?? "Unknown target";
+  return target.name;
 }
 
 function targetId(target: TargetLink) {
-  return target.id ?? target.target_id ?? target.name ?? target.target_name ?? "unknown-target";
+  return target.id;
 }
 
 function valueWithUnit(value: string | number | null | undefined, unit: string | null | undefined) {
@@ -68,6 +69,38 @@ function subjectLabel(subject: EvidenceSubject) {
   return `${subject.subject_type}:${subject.subject_id}`;
 }
 
+function subjectParts(subject: EvidenceSubject) {
+  if (typeof subject !== "string") {
+    return subject;
+  }
+
+  const separatorIndex = subject.indexOf(":");
+  if (separatorIndex < 0) {
+    return null;
+  }
+
+  return {
+    subject_type: subject.slice(0, separatorIndex),
+    subject_id: subject.slice(separatorIndex + 1)
+  };
+}
+
+function hasSubject(item: EvidenceItem, subjectType: string, subjectId?: string) {
+  return (
+    item.subjects?.some((subject) => {
+      const parts = subjectParts(subject);
+      if (!parts || parts.subject_type !== subjectType) {
+        return false;
+      }
+      return subjectId === undefined || parts.subject_id === subjectId;
+    }) ?? false
+  );
+}
+
+function isTargetLevelContext(item: EvidenceItem, compoundId: string) {
+  return hasSubject(item, "target") && !hasSubject(item, "compound", compoundId);
+}
+
 const emptyCardiovascularSummary: CardiovascularSummary = {
   categories: [],
   caveats_by_category: {},
@@ -85,10 +118,10 @@ function sectionId(prefix: string, label: string) {
 }
 
 function groupedAdverseEffects(adverseEffects: AdverseEffectRecord[]) {
-  const groups = new Map<string, AdverseEffectRecord[]>();
+  const groups = new Map<AdverseEffectBodySystem, AdverseEffectRecord[]>();
 
   adverseEffects.forEach((effect) => {
-    const bodySystem = effect.body_system || "Unspecified body system";
+    const bodySystem = effect.body_system;
     const group = groups.get(bodySystem) ?? [];
     group.push(effect);
     groups.set(bodySystem, group);
@@ -475,66 +508,101 @@ function AdverseEffectsSection({
   );
 }
 
-function EvidenceItemsTable({ items }: { items: EvidenceItem[] }) {
+function EvidenceRowsTable({
+  caption,
+  items
+}: {
+  caption: string;
+  items: EvidenceItem[];
+}) {
+  return (
+    <div className="table-frame">
+      <table>
+        <caption className="sr-only">{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Type</th>
+            <th scope="col">Study</th>
+            <th scope="col">Direction</th>
+            <th scope="col">Claim</th>
+            <th scope="col">Subjects</th>
+            <th scope="col">Snapshot</th>
+            <th scope="col">Provenance</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <tr key={item.id}>
+              <td>
+                <Badge tone="source" rawValue={item.claim_type}>
+                  {claimTypeLabel(item.claim_type)}
+                </Badge>
+              </td>
+              <td>
+                <Badge tone="study" rawValue={item.study_type}>
+                  {studyTypeLabel(item.study_type)}
+                </Badge>
+              </td>
+              <td>
+                <Badge tone="support" rawValue={item.support_direction}>
+                  {supportDirectionLabel(item.support_direction)}
+                </Badge>
+              </td>
+              <td>
+                <div>{item.claim_text}</div>
+                {item.claim_value ? (
+                  <span className="muted">
+                    Value: {valueWithUnit(item.claim_value, item.claim_unit)}
+                  </span>
+                ) : null}
+              </td>
+              <td>{item.subjects?.map(subjectLabel).join(", ") || "No subjects"}</td>
+              <td>{item.snapshot_run_id ?? "Curated"}</td>
+              <td>
+                <ProvenanceLink item={item} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function EvidenceItemsTable({
+  items,
+  compoundId
+}: {
+  items: EvidenceItem[];
+  compoundId: string;
+}) {
   const nonAdverseItems = items.filter((item) => item.claim_type !== "adverse_effect");
+  const targetContextItems = nonAdverseItems.filter((item) => isTargetLevelContext(item, compoundId));
+  const compoundLinkedItems = nonAdverseItems.filter(
+    (item) => !isTargetLevelContext(item, compoundId)
+  );
 
   return (
     <section className="data-panel" aria-labelledby="evidence-title">
-      <h2 id="evidence-title">Other Source-Backed Evidence</h2>
-      {nonAdverseItems.length === 0 ? (
-        <EmptyState label="No non-adverse evidence items are linked to this compound in the bundled snapshot." />
-      ) : (
-        <div className="table-frame">
-          <table>
-            <caption className="sr-only">Other Source-Backed Evidence</caption>
-            <thead>
-              <tr>
-                <th scope="col">Type</th>
-                <th scope="col">Study</th>
-                <th scope="col">Direction</th>
-                <th scope="col">Claim</th>
-                <th scope="col">Subjects</th>
-                <th scope="col">Snapshot</th>
-                <th scope="col">Provenance</th>
-              </tr>
-            </thead>
-            <tbody>
-              {nonAdverseItems.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <Badge tone="source" rawValue={item.claim_type}>
-                      {claimTypeLabel(item.claim_type)}
-                    </Badge>
-                  </td>
-                  <td>
-                    <Badge tone="study" rawValue={item.study_type}>
-                      {studyTypeLabel(item.study_type)}
-                    </Badge>
-                  </td>
-                  <td>
-                    <Badge tone="support" rawValue={item.support_direction}>
-                      {supportDirectionLabel(item.support_direction)}
-                    </Badge>
-                  </td>
-                  <td>
-                    <div>{item.claim_text}</div>
-                    {item.claim_value ? (
-                      <span className="muted">
-                        Value: {valueWithUnit(item.claim_value, item.claim_unit)}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td>{item.subjects?.map(subjectLabel).join(", ") || "No subjects"}</td>
-                  <td>{item.snapshot_run_id ?? "Curated"}</td>
-                  <td>
-                    <ProvenanceLink item={item} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <h2 id="evidence-title">Source-Backed Evidence</h2>
+
+      <section aria-labelledby="compound-evidence-title">
+        <h3 id="compound-evidence-title">Compound-Linked Evidence</h3>
+        {compoundLinkedItems.length === 0 ? (
+          <EmptyState label="No compound-linked source-backed evidence rows are linked to this compound." />
+        ) : (
+          <EvidenceRowsTable caption="Compound-Linked Evidence" items={compoundLinkedItems} />
+        )}
+      </section>
+
+      <section aria-labelledby="target-context-title">
+        <h3 id="target-context-title">Target-Level Context</h3>
+        {targetContextItems.length === 0 ? (
+          <EmptyState label="No target-level context rows are linked through this compound's target records." />
+        ) : (
+          <EvidenceRowsTable caption="Target-Level Context" items={targetContextItems} />
+        )}
+      </section>
     </section>
   );
 }
@@ -638,6 +706,20 @@ export default function CompoundCard() {
           <p>{compound.public_status}</p>
         </div>
         <div>
+          <span className="field-label">Curated liability tags</span>
+          <div className="badge-list">
+            {compound.known_liability_tags.length > 0 ? (
+              compound.known_liability_tags.map((tag) => (
+                <Badge key={tag} tone="safety" rawValue={tag}>
+                  {safetyFlagIdLabel(tag)}
+                </Badge>
+              ))
+            ) : (
+              <span className="muted">No curated liability tags</span>
+            )}
+          </div>
+        </div>
+        <div>
           <span className="field-label">Target links</span>
           {compound.target_links.length > 0 ? (
             <ul className="compact-list">
@@ -696,7 +778,7 @@ export default function CompoundCard() {
         adverseEffects={adverseEffects}
         cardiovascularSummary={cardiovascularSummary}
       />
-      <EvidenceItemsTable items={compound.evidence_items} />
+      <EvidenceItemsTable items={compound.evidence_items} compoundId={compound.id} />
     </div>
   );
 }

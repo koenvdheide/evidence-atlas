@@ -1,9 +1,11 @@
 import json
+import re
 from pathlib import Path
 
 from sqlalchemy import Engine, and_, or_, select
 from sqlalchemy.orm import Session, aliased
 
+from atlas.db import session_scope
 from atlas.adverse_effects import (
     adverse_effect_claim_text,
     adverse_effect_license,
@@ -55,6 +57,7 @@ from atlas.schemas import (
     PlasticityClaimCuration,
     SnapshotManifestSchema,
 )
+from atlas.source_urls import chembl_activity_url
 from atlas.snapshots import resolve_generated_file, validate_promoted_snapshot
 
 TOOL_VERSION = "0.1.0"
@@ -91,7 +94,7 @@ def load_snapshot(
     manifests_by_source = {manifest.source: manifest for manifest in manifests}
     curation = load_curation(curation_dir)
 
-    with Session(engine) as session:
+    with session_scope(engine) as session:
         _load_snapshot_run(session, snapshot_run_id, manifests)
         _load_snapshot_manifests(session, snapshot_root, snapshot_run_id, manifests)
         _load_curation(session, curation)
@@ -105,7 +108,6 @@ def load_snapshot(
         _load_pubmed_records(session, snapshot_root, manifests_by_source[SourceDb.pubmed])
         _load_opentargets_records(session, snapshot_root, manifests_by_source[SourceDb.opentargets])
         _load_safety_states(session, curation)
-        session.commit()
 
 
 def _load_snapshot_run(
@@ -308,7 +310,9 @@ def _load_adverse_effect(session: Session, adverse_effect: AdverseEffectCuration
         adverse_effect.source_db,
         adverse_effect.evidence_tier,
     )
-    license_or_terms = adverse_effect_license(adverse_effect.source_db)
+    license_or_terms = adverse_effect.license_or_terms or adverse_effect_license(
+        adverse_effect.source_db
+    )
     qualifiers = build_adverse_effect_qualifiers(
         effect_term=adverse_effect.effect_term,
         body_system=adverse_effect.body_system.value,
@@ -597,12 +601,12 @@ def _load_trial_evidence(
 def _clinical_trial_study_type(phase: str | None) -> str | None:
     if phase is None:
         return None
-    normalized = phase.casefold()
-    if "phase 3" in normalized:
+    normalized = re.sub(r"[\s_-]+", "", phase.casefold())
+    if "phase3" in normalized:
         return StudyType.human_phase3.value
-    if "phase 2" in normalized:
+    if "phase2" in normalized:
         return StudyType.human_phase2.value
-    if "phase 1" in normalized:
+    if "phase1" in normalized:
         return StudyType.human_phase1.value
     return None
 
@@ -887,7 +891,7 @@ def _load_assay_evidence(
             snapshot_run_id=manifest.snapshot_run_id,
             license_or_terms=license_or_terms.value if license_or_terms else None,
             source_unavailable_reason=None,
-            source_url=None,
+            source_url=chembl_activity_url(record.source_record_id),
             pmid=None,
             doi=None,
             claim_qualifiers_json=json.dumps({}),

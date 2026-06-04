@@ -11,6 +11,16 @@ services:
       python -m atlas ingest --source all --run-id ${SNAPSHOT_RUN_ID:-2026-05-22T153000Z} &&
       python -m atlas load --snapshot-run ${SNAPSHOT_RUN_ID:-2026-05-22T153000Z} &&
       uvicorn atlas.api:app --host 0.0.0.0 --port 8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/compounds', timeout=2).read()"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
 
   frontend:
     image: node:24
@@ -24,7 +34,8 @@ services:
       VITE_API_BASE_URL: http://localhost:8000
     command: sh -c "npm ci --no-audit && npx vite --host 0.0.0.0"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
   frontend_node_modules:

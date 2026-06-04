@@ -503,6 +503,38 @@ def test_adverse_effect_curation_accepts_source_backed_row():
     assert effect.safety_flag_id == "hERG_QT_or_cardiovascular"
 
 
+def test_curation_models_reject_unknown_fields():
+    with pytest.raises(ValidationError, match="Extra inputs"):
+        CompoundCuration(
+            id="bad-extra",
+            name="Bad Extra",
+            compound_class="test",
+            public_status="test",
+            plasticity_relevance="test",
+            profile_depth=ProfileDepth.core,
+            unmodelled_field="ignored-today",
+        )
+
+
+def test_adverse_effect_curation_accepts_explicit_license_terms():
+    effect = AdverseEffectCuration(
+        id="compound-a-blood-pressure-monitoring-label",
+        compound_id="compound-a",
+        safety_flag_id="hERG_QT_or_cardiovascular",
+        effect_term="blood pressure monitoring",
+        body_system="cardiovascular",
+        timeframe="acute",
+        evidence_tier="label_human",
+        causality_language="monitored",
+        source_db="dailymed",
+        source_record_id="dailymed-label-a",
+        license_or_terms="dailymed_nlm_terms",
+        cardiovascular_category="blood_pressure_heart_rate",
+    )
+
+    assert effect.license_or_terms == LicenseOrTerms.dailymed_nlm_terms
+
+
 def test_adverse_effect_cardiovascular_category_defaults_parent_flag():
     effect = AdverseEffectCuration(
         id="compound-a-blood-pressure-monitoring-label",
@@ -708,5 +740,112 @@ def test_curation_bundle_rejects_missing_adverse_effect_safety_flag():
                 )
             ],
             safety_flags=SafetyFlagsCuration(definitions=[]),
+            search_terms=[],
+        )
+
+
+def test_safety_check_can_reference_adverse_effect_evidence_item():
+    CurationBundle(
+        compounds=[
+            CompoundCuration(
+                id="trazodone",
+                name="Trazodone",
+                compound_class="serotonin antagonist and reuptake inhibitor",
+                public_status="approved drug",
+                plasticity_relevance="Schema fixture relevance.",
+                profile_depth="core",
+            )
+        ],
+        targets=[],
+        clinical_programs=[],
+        plasticity_claims=[],
+        adverse_effects=[
+            AdverseEffectCuration(
+                id="trazodone-blood-pressure-label",
+                compound_id="trazodone",
+                safety_flag_id="hERG_QT_or_cardiovascular",
+                effect_term="blood pressure monitoring",
+                body_system="cardiovascular",
+                timeframe="acute",
+                evidence_tier="label_human",
+                causality_language="monitored",
+                source_db="dailymed",
+                source_record_id="dailymed-label-a",
+                cardiovascular_category="blood_pressure_heart_rate",
+            )
+        ],
+        safety_flags=SafetyFlagsCuration(
+            definitions=[
+                SafetyFlagDefinition(
+                    id="hERG_QT_or_cardiovascular",
+                    label="hERG, QT, or cardiovascular concern",
+                    description="Cardiovascular safety flag.",
+                )
+            ],
+            checks=[
+                SafetyFlagCheck(
+                    compound_id="trazodone",
+                    flag_id="hERG_QT_or_cardiovascular",
+                    state=SafetyState.checked_not_triggered,
+                    evidence_item_ids=["trazodone-blood-pressure-label"],
+                )
+            ],
+        ),
+        search_terms=[],
+    )
+
+
+def test_curation_bundle_rejects_duplicate_evidence_ids_across_sources():
+    with pytest.raises(ValidationError, match="duplicate evidence item id"):
+        CurationBundle(
+            compounds=[
+                CompoundCuration(
+                    id="trazodone",
+                    name="Trazodone",
+                    compound_class="serotonin antagonist and reuptake inhibitor",
+                    public_status="approved drug",
+                    plasticity_relevance="Schema fixture relevance.",
+                    profile_depth="core",
+                )
+            ],
+            targets=[],
+            clinical_programs=[],
+            plasticity_claims=[
+                PlasticityClaimCuration(
+                    id="trazodone-overlap",
+                    compound_id="trazodone",
+                    claim_type=ClaimType.safety,
+                    evidence_source=EvidenceSource.peer_reviewed_primary,
+                    study_type=StudyType.human_phase1,
+                    support_direction=SupportDirection.supports,
+                    claim_text="Example overlapping safety claim.",
+                    source_db=SourceDb.pubmed,
+                    pmid="12345",
+                )
+            ],
+            adverse_effects=[
+                AdverseEffectCuration(
+                    id="trazodone-overlap",
+                    compound_id="trazodone",
+                    safety_flag_id="hERG_QT_or_cardiovascular",
+                    effect_term="blood pressure monitoring",
+                    body_system="cardiovascular",
+                    timeframe="acute",
+                    evidence_tier="label_human",
+                    causality_language="monitored",
+                    source_db="dailymed",
+                    source_record_id="dailymed-label-a",
+                    cardiovascular_category="blood_pressure_heart_rate",
+                )
+            ],
+            safety_flags=SafetyFlagsCuration(
+                definitions=[
+                    SafetyFlagDefinition(
+                        id="hERG_QT_or_cardiovascular",
+                        label="hERG, QT, or cardiovascular concern",
+                        description="Cardiovascular safety flag.",
+                    )
+                ],
+            ),
             search_terms=[],
         )

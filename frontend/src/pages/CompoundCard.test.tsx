@@ -17,6 +17,7 @@ const trazodoneDetail: CompoundDetail = {
   compound_class: "serotonin antagonist and reuptake inhibitor",
   public_status: "approved drug",
   plasticity_relevance: "Modulates serotonergic signaling linked to synaptic plasticity.",
+  known_liability_tags: ["hERG_QT_or_cardiovascular"],
   target_links: [{ id: "htr2a", name: "5-hydroxytryptamine receptor 2A", aliases: [] }],
   clinical_programs: [
     {
@@ -63,7 +64,11 @@ const trazodoneDetail: CompoundDetail = {
   ],
   assay_activities: [
     {
+      source_db: "chembl",
       source_record_id: "CHEMBL_ACT_1",
+      source_url: "https://www.ebi.ac.uk/chembl/api/data/activity/CHEMBL_ACT_1",
+      license_or_terms: "chembl_cc_by_sa_3",
+      snapshot_run_id: "2026-05-22T153000Z",
       chembl_molecule_id: "CHEMBL742",
       target_chembl_id: "CHEMBL330",
       target_name: "Glutamate receptor ionotropic, NMDA 2B",
@@ -78,6 +83,10 @@ const trazodoneDetail: CompoundDetail = {
   trials: [
     {
       nct_id: "NCT00775203",
+      source_db: "clinicaltrials",
+      source_record_id: "NCT00775203",
+      license_or_terms: "clinicaltrials_public_domain",
+      snapshot_run_id: "2026-05-22T153000Z",
       phase: "Phase 3",
       sponsor: "Labopharm Inc.",
       conditions: ["Major Depressive Disorder"],
@@ -90,6 +99,10 @@ const trazodoneDetail: CompoundDetail = {
   publications: [
     {
       pmid: "36334766",
+      source_db: "pubmed",
+      source_record_id: "36334766",
+      license_or_terms: "pubmed_nlm_terms",
+      snapshot_run_id: "2026-05-22T153000Z",
       title: "Trazodone and synaptic plasticity",
       journal: "Neuropharmacology",
       publication_date: "2022-12-01",
@@ -100,10 +113,15 @@ const trazodoneDetail: CompoundDetail = {
   ],
   disease_associations: [
     {
+      source_db: "opentargets",
       target_id: "ENSG00000100030",
+      atlas_target_id: "htr2a",
       disease_id: "MONDO:0002009",
       disease_name: "depressive disorder",
       score: 0.42,
+      source_record_id: "ENSG00000100030:MONDO:0002009",
+      license_or_terms: "opentargets_cc0",
+      snapshot_run_id: "2026-05-22T153000Z",
       source_url: "https://platform.opentargets.org/"
     }
   ],
@@ -191,6 +209,20 @@ const trazodoneDetail: CompoundDetail = {
         { subject_type: "compound", subject_id: "trazodone" },
         { subject_type: "adverse_effect", subject_id: "labile_blood_pressure" }
       ]
+    },
+    {
+      id: "opentargets:ENSG00000100030:MONDO:0002009",
+      claim_type: "disease_association",
+      claim_text: "Open Targets disease association metadata for a target.",
+      evidence_source: "public_database",
+      study_type: null,
+      support_direction: null,
+      source_db: "opentargets",
+      source_record_id: "ENSG00000100030:MONDO:0002009",
+      source_url: "https://platform.opentargets.org/target/ENSG00000100030",
+      license_or_terms: "opentargets_cc0",
+      snapshot_run_id: "2026-05-22T153000Z",
+      subjects: [{ subject_type: "target", subject_id: "htr2a" }]
     }
   ],
   snapshot_timestamp: "2026-05-22T15:30:00Z"
@@ -221,6 +253,7 @@ describe("CompoundCard", () => {
     expect(screen.getByText("Desyrel")).toBeVisible();
     expect(screen.getByText("Oleptro")).toBeVisible();
     expect(screen.getByText("serotonin antagonist and reuptake inhibitor")).toBeVisible();
+    expect(screen.getByText("Curated liability tags")).toBeVisible();
     expect(screen.getByText("Generic trazodone")).toBeVisible();
     expect(
       screen.getByText("HTR2A modulation is linked to downstream AMPAR plasticity signaling.")
@@ -233,9 +266,11 @@ describe("CompoundCard", () => {
     expect(screen.getByText("Glutamate receptor ionotropic, NMDA 2B")).toBeVisible();
     expect(screen.getByText("500 nM")).toBeVisible();
     const chemblTable = screen.getByRole("table", { name: "ChEMBL Activity" });
-    expect(within(chemblTable).getByText("ChEMBL")).toBeVisible();
-    expect(within(chemblTable).getAllByText("CHEMBL_ACT_1")).toHaveLength(2);
-    expect(within(chemblTable).queryByRole("link", { name: "ChEMBL CHEMBL_ACT_1" })).not.toBeInTheDocument();
+    expect(within(chemblTable).getByText("CHEMBL_ACT_1")).toBeVisible();
+    expect(within(chemblTable).getByRole("link", { name: "ChEMBL CHEMBL_ACT_1" })).toHaveAttribute(
+      "href",
+      "https://www.ebi.ac.uk/chembl/api/data/activity/CHEMBL_ACT_1"
+    );
 
     expect(screen.getByRole("heading", { name: "ClinicalTrials.gov Records" })).toBeVisible();
     expect(screen.getByText("NCT00775203")).toBeVisible();
@@ -286,16 +321,30 @@ describe("CompoundCard", () => {
       screen.getByText("No curated rows in snapshot")
     ).toBeVisible();
 
-    expect(screen.getByRole("heading", { name: "Other Source-Backed Evidence" })).toBeVisible();
-    const otherEvidenceTable = screen.getByRole("table", { name: "Other Source-Backed Evidence" });
+    expect(screen.getByRole("heading", { name: "Source-Backed Evidence" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Compound-Linked Evidence" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Target-Level Context" })).toBeVisible();
+    const compoundEvidenceTable = screen.getByRole("table", { name: "Compound-Linked Evidence" });
     expect(
-      within(otherEvidenceTable).getByText("Cardiovascular monitoring is indicated as a safety consideration.")
+      within(compoundEvidenceTable).getByText(
+        "Cardiovascular monitoring is indicated as a safety consideration."
+      )
     ).toBeVisible();
     expect(
-      within(otherEvidenceTable).queryByText(
+      within(compoundEvidenceTable).queryByText(
         "Adverse-effect evidence record: labile blood pressure; source language: warned."
       )
     ).not.toBeInTheDocument();
+    expect(
+      within(compoundEvidenceTable).queryByText(
+        "Open Targets disease association metadata for a target."
+      )
+    ).not.toBeInTheDocument();
+    const targetContextTable = screen.getByRole("table", { name: "Target-Level Context" });
+    expect(
+      within(targetContextTable).getByText("Open Targets disease association metadata for a target.")
+    ).toBeVisible();
+    expect(within(targetContextTable).getByText("target:htr2a")).toBeVisible();
     expect(screen.getAllByRole("link", { name: /PubMed 36334766/i })).not.toHaveLength(0);
     expect(screen.getByRole("link", { name: /DOI 10.1016\/j.neuropharm.2022.109307/i })).toHaveAttribute(
       "href",
@@ -346,7 +395,7 @@ describe("CompoundCard", () => {
       screen.getByText("No curated adverse-effect rows in this snapshot. This does not mean adverse effects are absent.")
     ).toBeVisible();
     expect(
-      screen.getByText("No non-adverse evidence items are linked to this compound in the bundled snapshot.")
+      screen.getByText("No compound-linked source-backed evidence rows are linked to this compound.")
     ).toBeVisible();
     expect(screen.queryByRole("table", { name: "ChEMBL Activity" })).not.toBeInTheDocument();
   });
@@ -371,7 +420,7 @@ describe("CompoundCard", () => {
     );
 
     expect(await screen.findByRole("heading", { name: "Trazodone" })).toBeVisible();
-    const evidenceTable = screen.getByRole("table", { name: "Other Source-Backed Evidence" });
+    const evidenceTable = screen.getByRole("table", { name: "Compound-Linked Evidence" });
     expect(within(evidenceTable).getByRole("link", { name: /PubMed 36334766/i })).toHaveAttribute(
       "href",
       "https://pubmed.ncbi.nlm.nih.gov/36334766/"

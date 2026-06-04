@@ -11,11 +11,12 @@ from atlas.adverse_effects import (
     CardiovascularCategory,
     CardiovascularCoverage,
 )
-from atlas.constants import ClaimType, EvidenceSubjectType, SafetyState
+from atlas.constants import ClaimType, EvidenceSubjectType, LicenseOrTerms, SafetyState, SourceDb
 from atlas.models import (
     AssayActivity,
     ClinicalProgram,
     Compound,
+    CompoundTargetLink,
     DiseaseAssociation,
     DiseaseAssociationTarget,
     EvidenceItem,
@@ -30,6 +31,7 @@ from atlas.models import (
     TrialCompound,
 )
 from atlas.safety import strongest_safety_state
+from atlas.source_urls import chembl_activity_url
 
 
 class AtlasRepository:
@@ -56,6 +58,7 @@ class AtlasRepository:
                 "compound_class": compound.compound_class,
                 "public_status": compound.public_status,
                 "plasticity_relevance": compound.plasticity_relevance,
+                "known_liability_tags": _loads_list(compound.known_liability_tags_json),
                 "target_links": self._target_links(session, compound.id),
                 "clinical_programs": self._clinical_programs(session, compound.id),
                 "curated_claims": [
@@ -88,6 +91,7 @@ class AtlasRepository:
             "compound_class": compound.compound_class,
             "public_status": compound.public_status,
             "plasticity_relevance": compound.plasticity_relevance,
+            "known_liability_tags": _loads_list(compound.known_liability_tags_json),
             "primary_targets": [target["name"] for target in target_links],
             "target_labels": [target["name"] for target in target_links],
             "clinical_programs": clinical_programs,
@@ -100,24 +104,15 @@ class AtlasRepository:
         }
 
     def _target_links(self, session: Session, compound_id: str) -> list[dict[str, Any]]:
-        target_subject = aliased(EvidenceSubject)
-        compound_subject = aliased(EvidenceSubject)
-        rows = session.execute(
+        rows = session.scalars(
             select(Target)
             .join(
-                target_subject,
-                (target_subject.subject_id == Target.id)
-                & (target_subject.subject_type == "target"),
+                CompoundTargetLink,
+                CompoundTargetLink.target_id == Target.id,
             )
-            .join(EvidenceItem, EvidenceItem.id == target_subject.evidence_item_id)
-            .join(
-                compound_subject,
-                (compound_subject.evidence_item_id == EvidenceItem.id)
-                & (compound_subject.subject_type == "compound")
-                & (compound_subject.subject_id == compound_id),
-            )
+            .where(CompoundTargetLink.compound_id == compound_id)
             .order_by(Target.name)
-        ).scalars()
+        )
         seen: set[str] = set()
         targets: list[dict[str, Any]] = []
         for target in rows:
@@ -157,6 +152,10 @@ class AtlasRepository:
         ).all()
         return [
             {
+                "source_db": SourceDb.chembl.value,
+                "source_url": chembl_activity_url(activity.source_record_id),
+                "snapshot_run_id": activity.snapshot_run_id,
+                "license_or_terms": LicenseOrTerms.chembl_cc_by_sa_3.value,
                 "compound_id": activity.compound_id,
                 "compound_name": activity.compound_name,
                 "chembl_molecule_id": activity.chembl_molecule_id,
@@ -184,6 +183,7 @@ class AtlasRepository:
         ).all()
         return [
             {
+                "source_db": SourceDb.clinicaltrials.value,
                 "nct_id": trial.nct_id,
                 "compound_id": linked_compound_id,
                 "phase": trial.phase,
@@ -195,6 +195,7 @@ class AtlasRepository:
                 "source_url": trial.source_url,
                 "source_record_id": trial.source_record_id,
                 "snapshot_run_id": trial.snapshot_run_id,
+                "license_or_terms": LicenseOrTerms.clinicaltrials_public_domain.value,
             }
             for trial, linked_compound_id in trial_rows
         ]
@@ -208,6 +209,7 @@ class AtlasRepository:
         ).all()
         return [
             {
+                "source_db": SourceDb.pubmed.value,
                 "pmid": publication.pmid,
                 "compound_id": linked_compound_id,
                 "title": publication.title,
@@ -219,6 +221,7 @@ class AtlasRepository:
                 "source_url": publication.source_url,
                 "source_record_id": publication.source_record_id,
                 "snapshot_run_id": publication.snapshot_run_id,
+                "license_or_terms": LicenseOrTerms.pubmed_nlm_terms.value,
             }
             for publication, linked_compound_id in publication_rows
         ]
@@ -245,6 +248,7 @@ class AtlasRepository:
         ).all()
         return [
             {
+                "source_db": SourceDb.opentargets.value,
                 "target_id": association.target_id,
                 "atlas_target_id": atlas_target_id,
                 "disease_id": association.disease_id,
@@ -253,6 +257,7 @@ class AtlasRepository:
                 "source_url": association.source_url,
                 "source_record_id": association.source_record_id,
                 "snapshot_run_id": association.snapshot_run_id,
+                "license_or_terms": LicenseOrTerms.opentargets_cc0.value,
             }
             for association, atlas_target_id in association_rows
         ]
@@ -298,13 +303,31 @@ class AtlasRepository:
         }
         target_ids = [target["id"] for target in self._target_links(session, compound_id)]
         if target_ids:
-            item_ids.update(
-                session.scalars(
+            target_item_ids = {
+                item_id
+                for item_id in session.scalars(
                     select(EvidenceSubject.evidence_item_id).where(
                         EvidenceSubject.subject_type == "target",
                         EvidenceSubject.subject_id.in_(target_ids),
                     )
                 ).all()
+            }
+            compound_subjects_by_item: dict[str, set[str]] = {}
+            if target_item_ids:
+                compound_subject_rows = session.execute(
+                    select(EvidenceSubject.evidence_item_id, EvidenceSubject.subject_id).where(
+                        EvidenceSubject.evidence_item_id.in_(target_item_ids),
+                        EvidenceSubject.subject_type == EvidenceSubjectType.compound.value,
+                    )
+                ).all()
+                for evidence_item_id, subject_id in compound_subject_rows:
+                    compound_subjects_by_item.setdefault(evidence_item_id, set()).add(subject_id)
+
+            item_ids.update(
+                evidence_item_id
+                for evidence_item_id in target_item_ids
+                if not compound_subjects_by_item.get(evidence_item_id)
+                or compound_id in compound_subjects_by_item[evidence_item_id]
             )
         if not item_ids:
             return []
@@ -453,8 +476,6 @@ def _loads_list(raw: str) -> list[str]:
     if not isinstance(data, list):
         return []
     return [str(item) for item in data]
-
-
 def _clinical_status_badges(
     compound: Compound,
     clinical_programs: list[dict[str, Any]],

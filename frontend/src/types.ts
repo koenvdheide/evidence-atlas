@@ -122,17 +122,19 @@ export type ClinicalProgram = {
 };
 
 export type TargetLink = {
-  id?: string;
-  name?: string;
-  target_id?: string;
-  target_name?: string;
-  aliases?: string[];
+  id: string;
+  name: string;
+  aliases: string[];
 };
 
 export type CompoundSummary = {
   id: string;
   name: string;
   aliases: string[];
+  compound_class: string;
+  public_status: string;
+  plasticity_relevance: string;
+  known_liability_tags: string[];
   primary_targets: string[];
   clinical_programs: Array<string | ClinicalProgram>;
   clinical_status_badges: string[];
@@ -217,6 +219,7 @@ export type CompoundDetail = {
   compound_class: string;
   public_status: string;
   plasticity_relevance: string;
+  known_liability_tags: string[];
   target_links: TargetLink[];
   clinical_programs: ClinicalProgram[];
   curated_claims: CuratedClaim[];

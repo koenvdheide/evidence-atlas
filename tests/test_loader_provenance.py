@@ -7,9 +7,9 @@ import yaml
 from sqlalchemy import create_engine, func, select
 
 from atlas import config
-from atlas.constants import EvidenceSubjectType, SafetyState, SourceDb
+from atlas.constants import EvidenceSubjectType, SafetyState, SourceDb, StudyType
 from atlas.ingest.base import ingest_fixtures
-from atlas.load import REQUIRED_SOURCES, load_snapshot
+from atlas.load import REQUIRED_SOURCES, _clinical_trial_study_type, load_snapshot
 from atlas.models import (
     AssayActivity,
     Base,
@@ -590,6 +590,13 @@ def test_provenance_integrity_for_loaded_data(
     assert bad_locator_count == 0
     assert source_without_snapshot_count == 0
     assert chembl_source_ids <= assay_ids
+
+
+def test_clinical_trial_study_type_accepts_compact_phase_codes() -> None:
+    assert _clinical_trial_study_type("PHASE1") == StudyType.human_phase1.value
+    assert _clinical_trial_study_type("EARLY_PHASE1") == StudyType.human_phase1.value
+    assert _clinical_trial_study_type("PHASE2") == StudyType.human_phase2.value
+    assert _clinical_trial_study_type("PHASE3") == StudyType.human_phase3.value
 
 
 def test_safety_state_rows_derive_triggered_flags_from_linked_evidence(

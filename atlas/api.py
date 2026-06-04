@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from atlas.db import create_atlas_engine
 from atlas.repository import AtlasRepository
+from atlas.schemas import CompoundDetailResponse, CompoundSummaryResponse
 
 app = FastAPI(title="Evidence Atlas")
 app.add_middleware(
@@ -19,14 +20,14 @@ def get_repository() -> AtlasRepository:
     return AtlasRepository(create_atlas_engine())
 
 
-@app.get("/compounds")
+@app.get("/compounds", response_model=list[CompoundSummaryResponse])
 def list_compounds(
     repository: Annotated[AtlasRepository, Depends(get_repository)],
 ) -> list[dict[str, object]]:
     return repository.list_compounds()
 
 
-@app.get("/compounds/{compound_id}")
+@app.get("/compounds/{compound_id}", response_model=CompoundDetailResponse)
 def get_compound(
     compound_id: str,
     repository: Annotated[AtlasRepository, Depends(get_repository)],

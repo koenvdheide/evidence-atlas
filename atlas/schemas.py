@@ -1,8 +1,9 @@
 from typing import Any
 
-from pydantic import BaseModel, Field, HttpUrl, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator, model_validator
 
 from atlas.adverse_effects import (
+    CardiovascularCoverage,
     DEFAULT_CV_SAFETY_FLAG_BY_CATEGORY,
     AdverseEffectBodySystem,
     AdverseEffectCausalityLanguage,
@@ -30,6 +31,8 @@ from atlas.constants import (
 
 
 class AtlasBaseModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     def to_json_dict(self) -> dict[str, Any]:
         return self.model_dump(mode="json")
 
@@ -184,6 +187,7 @@ class AdverseEffectCuration(AtlasBaseModel):
     evidence_tier: AdverseEffectEvidenceTier
     causality_language: AdverseEffectCausalityLanguage
     source_db: SourceDb
+    license_or_terms: LicenseOrTerms | None = None
     safety_flag_id: str | None = None
     source_record_id: str | None = None
     source_url: HttpUrl | None = None
@@ -337,6 +341,12 @@ class CurationBundle(AtlasBaseModel):
         target_ids = {target.id for target in self.targets}
         program_ids = {program.id for program in self.clinical_programs}
         claim_ids = {claim.id for claim in self.plasticity_claims}
+        adverse_effect_ids = {effect.id for effect in self.adverse_effects}
+        duplicate_evidence_ids = claim_ids & adverse_effect_ids
+        if duplicate_evidence_ids:
+            duplicates = ", ".join(sorted(duplicate_evidence_ids))
+            raise ValueError(f"duplicate evidence item id across curation sources: {duplicates}")
+        evidence_item_ids = claim_ids | adverse_effect_ids
         safety_flag_ids = {definition.id for definition in self.safety_flags.definitions}
 
         for program in self.clinical_programs:
@@ -388,7 +398,7 @@ class CurationBundle(AtlasBaseModel):
             if check.compound_id not in compound_ids:
                 raise ValueError(f"missing compound for safety flag check: {check.compound_id}")
             for evidence_item_id in check.evidence_item_ids:
-                if evidence_item_id not in claim_ids:
+                if evidence_item_id not in evidence_item_ids:
                     raise ValueError(
                         f"missing evidence item for safety flag check: {evidence_item_id}"
                     )
@@ -421,6 +431,10 @@ class EvidenceItemResponse(AtlasBaseModel):
     study_type: StudyType | None = None
     support_direction: SupportDirection | None = None
     claim_text: str
+    claim_value: str | None = None
+    claim_unit: str | None = None
+    curated_at: str | None = None
+    manual_curation_note: str | None = None
     source_db: SourceDb
     source_record_id: str | None = None
     retrieved_at: str | None = None
@@ -428,28 +442,168 @@ class EvidenceItemResponse(AtlasBaseModel):
     license_or_terms: LicenseOrTerms | None = None
     source_unavailable_reason: SourceUnavailableReason | None = None
     subjects: list[EvidenceSubjectResponse] = Field(default_factory=list)
-    source_url: HttpUrl | None = None
+    source_url: str | None = None
     pmid: str | None = None
     doi: str | None = None
+    claim_qualifiers: dict[str, str] = Field(default_factory=dict)
 
 
-class CompoundResponse(AtlasBaseModel):
+class TargetLinkResponse(AtlasBaseModel):
     id: str
     name: str
     aliases: list[str] = Field(default_factory=list)
+
+
+class ClinicalProgramResponse(AtlasBaseModel):
+    id: str
+    name: str
+    program_class: str
     public_status: str
-    plasticity_relevance: str
-    evidence: list[EvidenceItemResponse] = Field(default_factory=list)
+    notes: str
 
 
-class SafetyFlagResponse(AtlasBaseModel):
+class SafetyStateResponse(AtlasBaseModel):
     flag_id: str
     label: str
     state: SafetyState
     evidence_item_ids: list[str] = Field(default_factory=list)
 
 
-class AtlasSummaryResponse(AtlasBaseModel):
-    compounds: list[CompoundResponse]
-    clinical_programs: list[ClinicalProgramCuration]
-    safety_flags: list[SafetyFlagResponse]
+class AssayActivityResponse(AtlasBaseModel):
+    source_db: SourceDb
+    source_record_id: str
+    source_url: str | None = None
+    snapshot_run_id: str
+    license_or_terms: LicenseOrTerms | None = None
+    compound_id: str
+    compound_name: str | None = None
+    chembl_molecule_id: str | None = None
+    target_id: str | None = None
+    target_chembl_id: str
+    target_name: str | None = None
+    standard_type: str
+    standard_value: float
+    standard_units: str | None = None
+    assay_type: str | None = None
+    organism: str | None = None
+    confidence_score: int | None = None
+    document_chembl_id: str | None = None
+
+
+class TrialRecordResponse(AtlasBaseModel):
+    source_db: SourceDb
+    source_record_id: str
+    source_url: str
+    snapshot_run_id: str
+    license_or_terms: LicenseOrTerms | None = None
+    nct_id: str
+    compound_id: str
+    phase: str | None = None
+    sponsor: str | None = None
+    conditions: list[str] = Field(default_factory=list)
+    interventions: list[str] = Field(default_factory=list)
+    overall_status: str | None = None
+    last_update_date: str | None = None
+
+
+class PublicationRecordResponse(AtlasBaseModel):
+    source_db: SourceDb
+    source_record_id: str
+    source_url: str
+    snapshot_run_id: str
+    license_or_terms: LicenseOrTerms | None = None
+    pmid: str
+    compound_id: str
+    title: str
+    journal: str
+    publication_date: str
+    publication_year: int
+    publication_types: list[str] = Field(default_factory=list)
+    doi: str | None = None
+
+
+class DiseaseAssociationResponse(AtlasBaseModel):
+    source_db: SourceDb
+    source_record_id: str
+    source_url: str
+    snapshot_run_id: str
+    license_or_terms: LicenseOrTerms | None = None
+    target_id: str
+    atlas_target_id: str
+    disease_id: str
+    disease_name: str
+    score: float
+
+
+class AdverseEffectResponse(AtlasBaseModel):
+    evidence_item_id: str
+    compound_id: str
+    effect_term: str
+    body_system: AdverseEffectBodySystem
+    timeframe: AdverseEffectTimeframe
+    evidence_tier: AdverseEffectEvidenceTier
+    causality_language: AdverseEffectCausalityLanguage
+    source_db: SourceDb
+    source_record_id: str | None = None
+    pmid: str | None = None
+    doi: str | None = None
+    license_or_terms: LicenseOrTerms | None = None
+    source_url: str | None = None
+    source_unavailable_reason: SourceUnavailableReason | None = None
+    notes: str | None = None
+    cardiovascular_category: CardiovascularCategory | None = None
+    fatal_outcome_marker: FatalOutcomeMarker | None = None
+    safety_flag_id: str | None = None
+    safety_flag_label: str | None = None
+
+
+class CardiovascularCategorySummaryResponse(AtlasBaseModel):
+    category: CardiovascularCategory
+    coverage: CardiovascularCoverage
+    record_ids: list[str] = Field(default_factory=list)
+
+
+class CardiovascularSummaryResponse(AtlasBaseModel):
+    categories: list[CardiovascularCategorySummaryResponse] = Field(default_factory=list)
+    caveats_by_category: dict[str, str] = Field(default_factory=dict)
+    general_caveat: str
+
+
+class CompoundSummaryResponse(AtlasBaseModel):
+    id: str
+    name: str
+    aliases: list[str] = Field(default_factory=list)
+    compound_class: str
+    public_status: str
+    plasticity_relevance: str
+    known_liability_tags: list[str] = Field(default_factory=list)
+    primary_targets: list[str] = Field(default_factory=list)
+    target_labels: list[str] = Field(default_factory=list)
+    clinical_programs: list[ClinicalProgramResponse] = Field(default_factory=list)
+    clinical_status_badges: list[str] = Field(default_factory=list)
+    safety_summary: SafetyState
+    snapshot_timestamp: str | None = None
+    latest_snapshot_timestamp: str | None = None
+
+
+class CompoundDetailResponse(AtlasBaseModel):
+    id: str
+    name: str
+    aliases: list[str] = Field(default_factory=list)
+    compound_class: str
+    public_status: str
+    plasticity_relevance: str
+    known_liability_tags: list[str] = Field(default_factory=list)
+    target_links: list[TargetLinkResponse] = Field(default_factory=list)
+    clinical_programs: list[ClinicalProgramResponse] = Field(default_factory=list)
+    curated_claims: list[EvidenceItemResponse] = Field(default_factory=list)
+    adverse_effects: list[AdverseEffectResponse] = Field(default_factory=list)
+    cardiovascular_summary: CardiovascularSummaryResponse
+    assay_activities: list[AssayActivityResponse] = Field(default_factory=list)
+    trials: list[TrialRecordResponse] = Field(default_factory=list)
+    publications: list[PublicationRecordResponse] = Field(default_factory=list)
+    disease_associations: list[DiseaseAssociationResponse] = Field(default_factory=list)
+    safety_states: list[SafetyStateResponse] = Field(default_factory=list)
+    evidence_items: list[EvidenceItemResponse] = Field(default_factory=list)
+    snapshot_timestamp: str | None = None
+    latest_snapshot_timestamp: str | None = None
